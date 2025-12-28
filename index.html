@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cücem'in Kusursuz Bahçesi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* ================================================================
+           1. CORE ARCHITECTURE (DETAYLI TASARIM)
+           ================================================================
+        */
+        :root {
+            --sky-day: linear-gradient(180deg, #4facfe 0%, #00f2fe 100%);
+            --sky-night: linear-gradient(180deg, #09203f 0%, #537895 100%);
+            --ground-color: #1a331a;
+            --stem-base: #1b3a16;
+            --rose-red: #ff0000;
+            --lale-orange: #f39c12;
+            --white: #ffffff;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            overflow: hidden; font-family: 'Poppins', sans-serif; 
+            background: #000;
+        }
+
+        /* ================================================================
+           2. INTRO & LOADER SYSTEM
+           ================================================================
+        */
+        #intro-stage {
+            position: fixed; inset: 0; background: #0c0c0c;
+            display: flex; flex-direction: column; justify-content: center;
+            align-items: center; z-index: 99999; transition: 1.2s cubic-bezier(1,0,0,1);
+        }
+        
+        .music-card {
+            width: 320px; padding: 30px; background: #181818;
+            border-radius: 25px; text-align: center; border: 1px solid #333;
+            box-shadow: 0 50px 100px rgba(0,0,0,0.9);
+        }
+
+        .photo-frame {
+            width: 240px; height: 240px; margin: 0 auto 25px;
+            background: url('FOTOGRAF_LINKI_BURAYA') center/cover;
+            border-radius: 20px; border: 4px solid #1db954;
+            box-shadow: 0 0 30px rgba(29, 185, 84, 0.4);
+        }
+
+        .btn-main {
+            background: #1db954; color: #fff; border: none;
+            padding: 18px 60px; border-radius: 50px; font-weight: 700;
+            font-size: 1.2rem; cursor: pointer; transition: 0.3s;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .btn-main:active { transform: scale(0.95); }
+
+        /* ================================================================
+           3. ENVIRONMENT ELEMENTS (SKY, STARS, CLOUDS, SUN, MOON)
+           ================================================================
+        */
+        #garden-canvas {
+            width: 100%; height: 100%; position: relative;
+            background: var(--sky-day); transition: 2.5s ease-in-out;
+            display: flex; justify-content: space-around; align-items: flex-end;
+            padding-bottom: 110px; perspective: 1500px;
+            overflow: hidden;
+        }
+        #garden-canvas.night { background: var(--sky-night); }
+
+        /* Celestial Bodies */
+        .sun {
+            position: absolute; top: 60px; right: 60px; width: 100px; height: 100px;
+            background: radial-gradient(circle, #fff700, #ff8c00);
+            border-radius: 50%; box-shadow: 0 0 80px #ffae00; transition: 2s ease;
+        }
+        .moon {
+            position: absolute; top: 60px; right: -150px; width: 85px; height: 85px;
+            background: radial-gradient(circle at 30% 30%, #f0f0f0, #bdc3c7);
+            border-radius: 50%; box-shadow: 0 0 40px #fff; transition: 2s ease;
+        }
+        #garden-canvas.night .sun { transform: translateY(-300px); }
+        #garden-canvas.night .moon { right: 60px; }
+
+        /* Clouds & Stars */
+        .cloud {
+            position: absolute; background: rgba(255,255,255,0.7);
+            filter: blur(15px); border-radius: 100px; z-index: 2;
+            animation: moveClouds 30s linear infinite;
+        }
+        @keyframes moveClouds { from { left: -250px; } to { left: 110%; } }
+
+        .star {
+            position: absolute; background: #fff; border-radius: 50%;
+            opacity: 0; transition: 2s; z-index: 1;
+        }
+        #garden-canvas.night .star { opacity: 0.8; animation: twinkle 3s infinite; }
+        @keyframes twinkle { 0%, 100% { transform: scale(1); opacity: 0.3; } 50% { transform: scale(1.2); opacity: 1; } }
+
+        /* ================================================================
+           4. BOTANICAL PHYSICS (ÇİÇEKLER, SAPLAR VE NOTLAR)
+           ================================================================
+        */
+        .flower-node {
+            position: relative; z-index: 100; cursor: pointer;
+            transition: 3s cubic-bezier(0.19, 1, 0.22, 1);
+            opacity: 0; transform: translateY(250px);
+        }
+        .flower-node.active { opacity: 1; transform: translateY(0); }
+
+        /* Realistic Stems */
+        .stem {
+            width: 12px; background: linear-gradient(90deg, #163012, #2d5a27, #163012);
+            margin: 0 auto; border-radius: 10px; position: relative; z-index: 10;
+            box-shadow: inset -2px 0 5px rgba(0,0,0,0.4);
+        }
+        .sepal {
+            position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+            width: 35px; height: 25px; background: #2d5a27;
+            border-radius: 50% 50% 20% 20%; z-index: 15;
+            box-shadow: inset 0 -4px 8px rgba(0,0,0,0.3);
+        }
+
+        /* Flower Heads */
+        .head { position: absolute; left: 50%; transform: translateX(-50%); z-index: 50; }
+
+        /* ROSE (GÜL) */
+        .rose-box { top: -110px; width: 100px; height: 110px; }
+        .r-petal { 
+            position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); 
+            border-radius: 50% 50% 30% 30%; border: 1px solid rgba(0,0,0,0.1);
+        }
+        .rp-outer { width: 100px; height: 80px; background: #8b0000; z-index: 1; }
+        .rp-mid { width: 80px; height: 95px; background: #ff0000; z-index: 2; bottom: 5px; box-shadow: inset 0 -10px 20px rgba(0,0,0,0.3); }
+        .rp-inner { width: 45px; height: 105px; background: #ff4d4d; z-index: 3; bottom: 10px; }
+
+        /* DAISY (PAPATYA) */
+        .daisy-box { top: -85px; width: 160px; height: 160px; transform: translateX(-50%) rotateX(55deg); }
+        .d-disk { 
+            position: absolute; top: 50px; left: 50px; width: 60px; height: 60px; 
+            background: radial-gradient(circle, #f1c40f, #d35400); 
+            border-radius: 50%; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .d-petal { 
+            position: absolute; width: 18px; height: 80px; background: #fff; 
+            left: 71px; transform-origin: bottom center; border-radius: 50%;
+            box-shadow: inset 0 0 10px #eee;
+        }
+
+        /* LALE */
+        .lale-box { top: -130px; width: 85px; height: 135px; }
+        .l-petal { 
+            width: 100%; height: 100%; 
+            background: linear-gradient(135deg, #f1c40f, #e67e22);
+            border-radius: 40% 40% 50% 50% / 85% 85% 25% 25%;
+            box-shadow: inset -15px 0 30px rgba(0,0,0,0.4);
+        }
+
+        /* Note Bubbles */
+        .bubble {
+            position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%) scale(0);
+            width: 220px; padding: 20px; background: #fff; color: #333;
+            border-radius: 20px; font-weight: 600; text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4); z-index: 1000;
+            transition: 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            font-size: 0.95rem; border: 1px solid #ddd;
+        }
+        .flower-node.show-note .bubble { transform: translateX(-50%) scale(1); }
+
+        /* Ground & Grass */
+        .ground {
+            position: absolute; bottom: 0; width: 100%; height: 180px;
+            background: linear-gradient(to top, #050a05, #1b3a16);
+            z-index: 5; border-top: 3px solid #2d5a27;
+        }
+        .grass {
+            position: absolute; bottom: 175px; width: 4px; border-radius: 5px;
+            background: linear-gradient(to top, #1b3a16, #45a049);
+            transform-origin: bottom; animation: windSway 4s ease-in-out infinite alternate;
+        }
+        @keyframes windSway { from { transform: rotate(-5deg); } to { transform: rotate(10deg); } }
+
+        /* ================================================================
+           5. CONTROLS & UI
+           ================================================================
+        */
+        .ui-dock {
+            position: absolute; bottom: 35px; width: 100%; display: flex;
+            justify-content: center; z-index: 1000; gap: 15px;
+        }
+        .ui-btn {
+            background: rgba(255,255,255,0.15); border: 2px solid #fff;
+            color: #fff; padding: 12px 30px; border-radius: 50px;
+            font-weight: 600; backdrop-filter: blur(10px); cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="intro-stage">
+        <div class="music-card">
+            <div class="photo-frame"></div>
+            <h2 style="color:#fff; font-family:'Dancing Script'; font-size:2.5rem; margin:0 0 10px 0;">Cücem İçin...</h2>
+            <p style="color:#aaa; margin-bottom:25px;">Sana özel, her köşesi aşkla dolu bir bahçe.</p>
+            <button class="btn-main" onclick="openGarden()">Bahçeye Gir</button>
+        </div>
+    </div>
+
+    <div id="garden-canvas">
+        <div class="sun"></div>
+        <div class="moon"></div>
+        <div id="star-layer"></div>
+        <div id="cloud-layer"></div>
+
+        <div class="flower-node" onclick="triggerNote(this, 'rose')">
+            <div class="bubble">...</div>
+            <div class="head rose-box">
+                <div class="r-petal rp-outer"></div>
+                <div class="r-petal rp-mid"></div>
+                <div class="r-petal rp-inner"></div>
+            </div>
+            <div class="sepal"></div>
+            <div class="stem" style="height: 240px;"></div>
+        </div>
+
+        <div class="flower-node" onclick="triggerNote(this, 'daisy')">
+            <div class="bubble">...</div>
+            <div class="head daisy-box">
+                <div class="d-disk"></div>
+                <script>
+                    for(let i=0; i<20; i++) document.write(`<div class="d-petal" style="transform:rotate(${i*18}deg)"></div>`);
+                </script>
+            </div>
+            <div class="sepal"></div>
+            <div class="stem" style="height: 420px;"></div>
+        </div>
+
+        <div class="flower-node" onclick="triggerNote(this, 'lale')">
+            <div class="bubble">...</div>
+            <div class="head lale-box">
+                <div class="l-petal"></div>
+            </div>
+            <div class="sepal"></div>
+            <div class="stem" style="height: 180px;"></div>
+        </div>
+
+        <div class="ground" id="grass-pit"></div>
+        
+        <div class="ui-dock">
+            <button class="ui-btn" onclick="toggleWorld()">Gece / Gündüz</button>
+        </div>
+    </div>
+
+    <div id="yt-player-box" style="position:absolute; top:-9999px;"></div>
+
+    <script>
+        /* ================================================================
+           6. MASTER LOGIC (MÜZİK, NOTLAR VE ÇEVRE)
+           ================================================================
+        */
+
+        const messageBank = {
+            rose: [
+                "Cücem, bu gül senin asaletinin yanında sönük kalır. ❤️",
+                "Gülüşün bu kırmızıdan daha canlı, daha hayat dolu.",
+                "Sen benim kalbimde açan en nadide gülüsün.",
+                "Seni her tıkladığında dünyam daha da güzelleşiyor.",
+                "İyi ki varsın canım cüce kuşum!"
+            ],
+            daisy: [
+                "Papatyalar bile senin masumiyetine aşık Cücem. 🌼",
+                "Sen benim 'seviyor' çıkan en güzel cevabımsın.",
+                "Saf sevgim, papatyalar kadar temiz ve sonsuz sana.",
+                "Cücem, sen her mevsim baharı getirensin.",
+                "Papatya kalplim, her şeyimsin."
+            ],
+            lale: [
+                "Zarafetin bu laleden bile daha büyüleyici Cücem. ✨",
+                "Sen benim hayatımdaki en asil, en nadir lalesin.",
+                "Laleler gibi dik ve asil duruşuna hayranım.",
+                "Hayat seninle bir sanat eseri kadar kıymetli.",
+                "Sonsuza kadar seninleyim Cücem."
+            ]
+        };
+
+        // Environment Setup
+        function createStars() {
+            const layer = document.getElementById('star-layer');
+            for(let i=0; i<200; i++) {
+                let s = document.createElement('div');
+                s.className = 'star';
+                let size = Math.random() * 3 + 'px';
+                s.style.width = size; s.style.height = size;
+                s.style.top = Math.random() * 75 + '%';
+                s.style.left = Math.random() * 100 + '%';
+                s.style.animationDelay = Math.random() * 3 + 's';
+                layer.appendChild(s);
+            }
+        }
+
+        function createClouds() {
+            const layer = document.getElementById('cloud-layer');
+            for(let i=0; i<6; i++) {
+                let c = document.createElement('div');
+                c.className = 'cloud';
+                c.style.width = (150 + Math.random() * 200) + 'px';
+                c.style.height = '40px';
+                c.style.top = (50 + Math.random() * 200) + 'px';
+                c.style.animationDelay = (i * 5) + 's';
+                c.style.animationDuration = (20 + Math.random() * 20) + 's';
+                layer.appendChild(c);
+            }
+        }
+
+        function createGrass() {
+            const pit = document.getElementById('grass-pit');
+            for(let i=0; i<250; i++) {
+                let g = document.createElement('div');
+                g.className = 'grass';
+                g.style.left = Math.random() * 100 + '%';
+                g.style.height = (Math.random() * 55 + 25) + 'px';
+                g.style.animationDelay = Math.random() * 4 + 's';
+                pit.appendChild(g);
+            }
+        }
+
+        // YouTube Logic
+        var tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
+        var player;
+
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('yt-player-box', {
+                videoId: 'pBoI7k3DABc',
+                playerVars: { 'autoplay': 0, 'controls': 0, 'loop': 1, 'playlist': 'pBoI7k3DABc', 'playsinline': 1 }
+            });
+        }
+
+        // UI Functions
+        function openGarden() {
+            if(player && player.playVideo) {
+                player.unMute();
+                player.playVideo();
+            }
+            document.getElementById('intro-stage').style.transform = 'translateY(-100%)';
+            setTimeout(() => {
+                document.querySelectorAll('.flower-node').forEach((f, i) => {
+                    setTimeout(() => f.classList.add('active'), i * 700);
+                });
+            }, 1000);
+        }
+
+        function triggerNote(el, type) {
+            const bubble = el.querySelector('.bubble');
+            const list = messageBank[type];
+            bubble.innerText = list[Math.floor(Math.random() * list.length)];
+            
+            document.querySelectorAll('.flower-node').forEach(f => f.classList.remove('show-note'));
+            el.classList.add('show-note');
+            setTimeout(() => el.classList.remove('show-note'), 4500);
+        }
+
+        function toggleWorld() {
+            document.getElementById('garden-canvas').classList.toggle('night');
+        }
+
+        // Initialize
+        window.onload = () => {
+            createStars();
+            createClouds();
+            createGrass();
+        };
+    </script>
+</body>
+</html>
